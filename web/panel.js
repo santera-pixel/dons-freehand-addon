@@ -14,9 +14,20 @@
   };
   const DEFAULT = "http://127.0.0.1:7878/";
 
+  // The old harness kept this key with JSON.stringify, so a value saved before the add-on reads as "http://…".
+  function savedURL() {
+    let raw = null;
+    try { raw = localStorage.getItem("freehand.donsURL"); } catch (e) { return DEFAULT; }
+    if (!raw) return DEFAULT;
+    let value = String(raw).trim();
+    if (value.startsWith('"')) {
+      try { const parsed = JSON.parse(value); if (typeof parsed === "string") value = parsed.trim(); } catch (e) { /* keep raw */ }
+    }
+    return value || DEFAULT;
+  }
+
   async function render(body) {
-    let saved = DEFAULT;
-    try { saved = localStorage.getItem("freehand.donsURL") || DEFAULT; } catch {}
+    const saved = savedURL();
     const frame = el("iframe", "dev-preview");
     frame.title = "dons studio";
     frame.setAttribute("sandbox", "allow-scripts allow-forms allow-same-origin allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox");
