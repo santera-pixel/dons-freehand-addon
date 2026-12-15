@@ -37,8 +37,10 @@
   async function studioUp() {
     try {
       const r = await fetch("/api/addons/dons/status", { headers: headers() });
+      // A server started before these add-on routes existed has no status route: load the frame as before.
+      if (r.status === 404) return true;
       return r.ok && Boolean((await r.json()).up);
-    } catch (e) { return false; }
+    } catch (e) { return true; }
   }
 
   async function render(body) {
