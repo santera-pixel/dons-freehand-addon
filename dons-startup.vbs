@@ -1,5 +1,4 @@
-' Starts the dons studio panel service with no console window (copy to the Startup folder to run at logon).
+' Starts the dons studio panel service at logon with no console window (copy to the Startup folder as dons-studio.vbs).
 Set sh = CreateObject("WScript.Shell")
-Set fso = CreateObject("Scripting.FileSystemObject")
-here = fso.GetParentFolderName(WScript.ScriptFullName)
-sh.Run "node """ & here & "\bin\dons.mjs"" panel --ensure", 0, False
+script = sh.ExpandEnvironmentStrings("%USERPROFILE%") & "\.freehand\addons\dons\bin\dons.mjs"
+sh.Run "node """ & script & """ panel --ensure", 0, False

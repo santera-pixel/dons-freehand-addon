@@ -1,3 +1,7 @@
 /* dons studio: the iframe stage fills the drawer; the core preview-bar styles do the rest. */
 #drawer-body > .workbench[data-section="dons"] .preview-stage { flex: 1; min-height: 0; }
 #drawer-body > .workbench[data-section="dons"] .dev-preview { flex: 1; width: 100%; min-height: 0; }
+.dons-offline { margin: 14px 16px; padding: 14px 16px; border: 1px solid var(--hair); border-radius: 12px; background: var(--raised); color: var(--soft); font-size: 12.5px; line-height: 1.55; }
+.dons-offline p { margin: 0 0 6px; }
+.dons-title { font-weight: 600; color: var(--ink); }
+.dons-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }

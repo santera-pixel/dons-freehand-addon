@@ -28,8 +28,9 @@ freehand addons env --install
 freehand addons doctor dons
 ```
 
-Restart FreeHand. To fill the studio tab, start the panel service once: `dons panel --serve` (port 7878), or open
-the generated `~/.dons-harness/panel.html` with `dons panel --open`.
+Restart FreeHand. The **dons studio** tab opens the panel service on port 7878; when it is down, the tab shows
+a **Start dons studio** button (`freehand addons up dons` does the same from a terminal). To have the service
+start at logon, run `powershell -ExecutionPolicy Bypass -File install-autostart.ps1` once from this folder.
 
 ## Use
 
@@ -51,6 +52,8 @@ The module's own [README](README.md) documents every flag.
 | File | Purpose |
 |---|---|
 | `addon.json` | manifest: CLI, capability row, drawer view, frame origin |
+| `addon.py` | status and start routes for the studio service (port 7878) |
+| `install-autostart.ps1`, `dons-startup.vbs` | optional logon startup helper |
 | `bin/dons.mjs`, `lib/` | CLI, MCP stdio client, normaliser, ledger, panel server |
 | `web/` | drawer view script and small layout tweaks |
 | `docs/` | studio screenshots and notes |
