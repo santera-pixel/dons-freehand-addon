@@ -1,0 +1,17 @@
+{
+  "id": "dons",
+  "name": "dons",
+  "version": "0.1.0",
+  "kind": "CLI",
+  "description": "Web research studio: search, fetch, crawl, screenshot and an HTML trace panel over the donsetch MCP server.",
+  "when": "Finding references, documentation, images or competitor pages, or any task that needs the live web rather than memory.",
+  "call": "dons search \"query\" --intent image --max 6  |  dons fetch URL  |  dons shot URL",
+  "notes": "Commands: search, fetch, crawl, shot, runs, show, engines, panel, doctor. `--json` returns the full normalised run. `--intent web|code|paper|news|entity|image`; `--read` pulls the top pages; `--variant` re-asks a different engine. Runs are ledgered to ~/.dons-harness/runs.json; `dons panel` renders them, `dons panel --serve` is live on 127.0.0.1:7878. Screenshots land in ~/.dons-harness/shots/. Keep the URL of anything you use in a reference note.",
+  "requires": { "commands": ["node", "donsetch"] },
+  "bin": { "dons": ["${node}", "${addon}/bin/dons.mjs"] },
+  "web": {
+    "scripts": ["panel.js"],
+    "styles": ["panel.css"],
+    "frame": ["http://127.0.0.1:7878", "http://localhost:7878"]
+  }
+}

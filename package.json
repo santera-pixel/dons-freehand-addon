@@ -1,0 +1,39 @@
+{
+  "name": "dons-freehand-addon",
+  "version": "0.1.0",
+  "description": "Web research studio for FreeHand: search, fetch, crawl and screenshot over the donsetch MCP server, with a run ledger and studio panel.",
+  "type": "module",
+  "bin": {
+    "dons": "./bin/dons.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "panel": "node bin/dons.mjs panel --open",
+    "test": "node --test test/smoke.mjs"
+  },
+  "license": "MIT",
+  "keywords": [
+    "donsetch",
+    "mcp",
+    "web-search",
+    "web-fetch",
+    "agent",
+    "harness",
+    "observability"
+  ],
+  "files": [
+    "bin",
+    "lib",
+    "test",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/santera-pixel/dons-freehand-addon.git"
+  },
+  "homepage": "https://github.com/santera-pixel/dons-freehand-addon#readme"
+}
