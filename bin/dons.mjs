@@ -8,10 +8,10 @@ import { runTool } from '../lib/mcp.mjs'
 import { normalizeTool } from '../lib/normalize.mjs'
 import { beginRun, finishRun, failRun, loadLedger, ledgerPath, getRun, engineStats, summary, ledgerDir } from '../lib/ledger.mjs'
 
-const VERSION = '0.1.0'
+const VERSION = '0.2.0'
 const BOOL = new Set(['json', 'meta', 'toc', 'image-text', 'since-last', 'open', 'no-open', 'serve',
   'help', 'version', 'debug', 'full-page', 'explain', 'refresh', 'dataset', 'same-host',
-  'respect-robots', 'contact-sheet', 'force', 'stop', 'ensure'])
+  'respect-robots', 'contact-sheet', 'force', 'stop', 'ensure', 'no-external'])
 const OPTIONAL = new Set(['read', 'transcript', 'links'])
 
 function parseArgs(argv) {
@@ -63,6 +63,11 @@ function summarize(run) {
   if (run.kind === 'fetch') return `${run.pages?.length ?? 0} page${(run.pages?.length ?? 0) === 1 ? '' : 's'} · ${run.contentChars ?? 0} chars`
   if (run.kind === 'crawl') return `${run.pages?.length ?? 0} pages`
   if (run.kind === 'shot') return run.image ? `${Math.round(run.image.bytes / 1024)} KB png` : 'png'
+  if (run.kind === 'links') {
+    const items = run.meta?.items ?? 0
+    const sources = run.meta?.sources ?? 0
+    return `${items} link${items === 1 ? '' : 's'} · ${sources} source${sources === 1 ? '' : 's'}`
+  }
   return ''
 }
 
@@ -113,6 +118,7 @@ const HELP = `dons — donsetch for a bash-only harness
   dons fetch <url...>           read up to 12 URLs as markdown
   dons crawl <url>              plan/execute/map a site crawl
   dons shot <url>               screenshot to a PNG
+  dons links <url...>           resolve post/page URLs into direct media links (no download)
   dons runs                     recent runs from the ledger
   dons show <id|last>           print one run
   dons engines                  per-engine health across recent searches
@@ -133,6 +139,11 @@ fetch flags
 crawl flags
   --mode full|map|plan|run|get|diff|sites|forget
   --max-pages N  --max-depth N  --max-chars N  --deadline S
+
+links flags
+  --timeout S   --no-external   (skip the optional gallery-dl / yt-dlp link-only pass-through)
+  Reddit via Arctic Shift, X via FxEmbed, Bluesky via the public AppView, other pages via
+  og: tags and on-page media links. Prints direct links only; nothing is downloaded.
 
 panel flags
   --open        open the written panel in the browser
@@ -245,6 +256,59 @@ async function cmdShot(flags, positionals) {
   }
 }
 
+function printLinks(run) {
+  for (const result of run.links || []) {
+    const head = result.ok
+      ? `[${result.source}] ${[result.id, result.title, result.author, result.subreddit].filter(Boolean).join(' · ')}`
+      : `[${result.source || 'page'}] ${result.input} · ${result.error || 'no media'}`
+    process.stdout.write(head + '\n')
+    ;(result.items || []).forEach((item, index) => {
+      const extra = [
+        item.width && item.height ? `${item.width}×${item.height}` : '',
+        item.duration ? `${item.duration}s` : '',
+        item.note || ''
+      ].filter(Boolean).join(' · ')
+      process.stdout.write(`  ${String(index + 1).padStart(2)}  ${String(item.kind || 'link').padEnd(6)} ${extra ? extra.padEnd(34) : ''.padEnd(34)} ${item.url}\n`)
+    })
+  }
+}
+
+async function cmdLinks(flags, positionals) {
+  const urls = positionals.flatMap((value) => String(value).split(/[\s,]+/)).filter(Boolean)
+  if (!urls.length) throw new Error('links needs at least one URL')
+  const external = !flags['no-external']
+  const timeoutMs = num(flags.timeout, 20) * 1000
+  const args = { urls, external, timeoutMs }
+  const pending = beginRun({ at: nowIso(), kind: 'links', urls, args, status: 'running' })
+  try {
+    const { resolveLinks } = await import('../lib/links.mjs')
+    const outcome = await resolveLinks(urls, { timeoutMs, external })
+    const items = outcome.results.reduce((n, result) => n + (result.items?.length ?? 0), 0)
+    const sources = outcome.results.filter((result) => result.ok).length
+    const failed = outcome.results.length - sources
+    const saved = finishRun(pending.id, {
+      status: sources === 0 ? 'error' : 'ok',
+      kind: 'links', urls, args, wallMs: Math.round(outcome.wallMs),
+      meta: { sources, items, failed, external },
+      links: outcome.results,
+      ...(sources === 0 ? { error: outcome.results.map((result) => result.error).filter(Boolean).join('; ') || 'no media links found' } : {})
+    })
+    if (flags.json) process.stdout.write(JSON.stringify(saved, null, 2) + '\n')
+    else {
+      printLinks(saved)
+      process.stdout.write(`\n[dons] links · ${sources}/${outcome.results.length} source${outcome.results.length === 1 ? '' : 's'} · ${items} link${items === 1 ? '' : 's'} · ${duration(saved.wallMs)} · run ${saved.id}\n`)
+      if (items) process.stdout.write('[dons] feed a link straight to senses, e.g. senses watch "<link>"\n')
+    }
+    if (sources === 0) process.exitCode = 1
+    return saved
+  } catch (error) {
+    failRun(pending.id, error)
+    process.stderr.write(`dons: ${error.message}\n`)
+    process.exitCode = 1
+    return null
+  }
+}
+
 function cmdRuns(flags) {
   const { runs } = loadLedger()
   const kind = flags.kind ? String(flags.kind) : null
@@ -295,6 +359,7 @@ function cmdShow(flags, positionals) {
       process.stdout.write(`  ${String(page.status ?? '—').padEnd(4)} ${String(page.chars ?? '—').padStart(7)} chars  ${page.verdict ?? ''}  ${page.url}\n`)
     }
   }
+  if (run.kind === 'links' && run.links?.length) { process.stdout.write('\n'); printLinks(run) }
   if (run.error) process.stdout.write(`\nerror\n${run.error}\n`)
   if (run.content) process.stdout.write(`\ncontent (${run.contentChars} chars${run.contentTruncated ? ', truncated' : ''})\n${'-'.repeat(60)}\n${run.content.slice(0, num(flags.content, 4000))}\n`)
 }
@@ -331,7 +396,7 @@ async function cmdDoctor(flags) {
     process.stdout.write(`binary      ${session.binary}\n`)
     process.stdout.write(`transport   MCP stdio (one session per call)\n`)
     process.stdout.write(`ledger      ${ledgerPath()}\n`)
-    process.stdout.write(`runs        ${counts.total} (${counts.search} search, ${counts.fetch} fetch, ${counts.crawl} crawl, ${counts.shot} shot)\n`)
+    process.stdout.write(`runs        ${counts.total} (${counts.search} search, ${counts.fetch} fetch, ${counts.crawl} crawl, ${counts.shot} shot, ${counts.links} links)\n`)
     if (counts.error || counts.interrupted) process.stdout.write(`problems    ${counts.error} error, ${counts.interrupted} interrupted\n`)
   } finally {
     session.close()
@@ -360,6 +425,7 @@ async function main() {
     case 'fetch': case 'f': return cmdFetch(flags, positionals, repeated)
     case 'crawl': case 'c': return cmdCrawl(flags, positionals)
     case 'shot': case 'screenshot': return cmdShot(flags, positionals)
+    case 'links': case 'link': return cmdLinks(flags, positionals)
     case 'runs': case 'ls': return cmdRuns(flags)
     case 'show': return cmdShow(flags, positionals)
     case 'engines': return cmdEngines(flags)

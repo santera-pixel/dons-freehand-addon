@@ -1,12 +1,12 @@
 {
   "id": "dons",
   "name": "dons",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "CLI",
-  "description": "Web research studio: search, fetch, crawl, screenshot and an HTML trace panel over the donsetch MCP server.",
-  "when": "Finding references, documentation, images or competitor pages, or any task that needs the live web rather than memory.",
-  "call": "dons search \"query\" --intent image --max 6  |  dons fetch URL  |  dons shot URL",
-  "notes": "Commands: search, fetch, crawl, shot, runs, show, engines, panel, doctor. `--json` returns the full normalised run. `--intent web|code|paper|news|entity|image`; `--read` pulls the top pages; `--variant` re-asks a different engine. Runs are ledgered to ~/.dons-harness/runs.json; `dons panel` renders them, `dons panel --serve` is live on 127.0.0.1:7878. Screenshots land in ~/.dons-harness/shots/. Keep the URL of anything you use in a reference note.",
+  "description": "Web research studio: search, fetch, crawl, screenshot, resolve direct media links and an HTML trace panel over the donsetch MCP server.",
+  "when": "Finding references, documentation, images or media, or any task that needs the live web rather than memory; also to turn a Reddit/X/Bluesky/page URL into direct media links for the senses capability.",
+  "call": "dons search \"query\" --intent image --max 6  |  dons fetch URL  |  dons shot URL  |  dons links URL",
+  "notes": "Commands: search, fetch, crawl, shot, links, runs, show, engines, panel, doctor. `--json` returns the full normalised run. `--intent web|code|paper|news|entity|image`; `--read` pulls the top pages; `--variant` re-asks a different engine. `dons links URL...` resolves post/page URLs into direct media links without downloading: Reddit via Arctic Shift, X via FxEmbed, Bluesky via its public AppView, other pages via og: tags and on-page media links, with optional gallery-dl/yt-dlp `-g` pass-through (`--no-external` skips). Hand a link to senses: `senses watch \"<link>\"`. Runs are ledgered to ~/.dons-harness/runs.json; `dons panel` renders them, `dons panel --serve` is live on 127.0.0.1:7878. Screenshots land in ~/.dons-harness/shots/. Keep the URL of anything you use in a reference note.",
   "requires": {
     "commands": [
       "node",

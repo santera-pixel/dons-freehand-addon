@@ -1,7 +1,7 @@
 {
   "name": "dons-freehand-addon",
-  "version": "0.1.0",
-  "description": "Web research studio for FreeHand: search, fetch, crawl and screenshot over the donsetch MCP server, with a run ledger and studio panel.",
+  "version": "0.2.0",
+  "description": "Web research studio for FreeHand: search, fetch, crawl, screenshot and resolve direct media links over the donsetch MCP server, with a run ledger and studio panel.",
   "type": "module",
   "bin": {
     "dons": "./bin/dons.mjs"
@@ -21,7 +21,8 @@
     "web-fetch",
     "agent",
     "harness",
-    "observability"
+    "observability",
+    "media"
   ],
   "files": [
     "bin",

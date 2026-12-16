@@ -64,6 +64,20 @@ main{overflow:auto;min-width:0;padding:20px 24px 60px}
 .kind.k-fetch{background:#151f2b;color:#8fc2ff;border-color:#274058}
 .kind.k-crawl{background:#1d1a2b;color:#c3a8ff;border-color:#3a3157}
 .kind.k-shot{background:#14231a;color:#8ee2a6;border-color:#28503a}
+.kind.k-links{background:#1f1a12;color:#e8b96a;border-color:#4a3a1e}
+.links{display:flex;flex-direction:column;gap:12px}
+.lres{background:#101114;border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-width:0}
+.lhead{font-size:12.5px;margin-bottom:6px;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.lsrc{font:10px var(--mono);text-transform:uppercase;letter-spacing:.6px;color:#e8b96a;border:1px solid #4a3a1e;border-radius:4px;padding:2px 5px}
+.ldim{color:var(--dimmer);font:10.5px var(--mono)}
+.lerr{color:#ff9c9f;font-size:11.5px}
+.litem{display:flex;gap:8px;align-items:baseline;padding:5px 0;border-top:1px dotted #22252b;flex-wrap:wrap}
+.litem code{font:11px var(--mono);color:#cfd2d8;word-break:break-all;flex:1;min-width:180px}
+.lk{font:9.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.5px;border-radius:4px;padding:3px 5px;border:1px solid #2b2e35;color:#9aa0ab}
+.lk-gif{background:#14231a;color:#8ee2a6;border-color:#28503a}
+.lk-video{background:#151f2b;color:#8fc2ff;border-color:#274058}
+.lk-image{background:#1d1a2b;color:#c3a8ff;border-color:#3a3157}
+.lk-stream{background:#241d10;color:#e8c06a;border-color:#5a4720}
 .sub{color:var(--dimmer);font:11px var(--mono);margin:6px 0 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .badges{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 18px}
 .b{font-size:11px;border:1px solid var(--line2);border-radius:6px;padding:3px 8px;color:var(--dim);background:#141619;display:inline-flex;gap:5px;align-items:center}
@@ -159,6 +173,7 @@ pre{margin:0;background:#0d0e11;border:1px solid var(--line);border-radius:8px;p
       <button class="chip" data-kind="fetch" aria-pressed="false">fetch <b></b></button>
       <button class="chip" data-kind="crawl" aria-pressed="false">crawl <b></b></button>
       <button class="chip" data-kind="shot" aria-pressed="false">shot <b></b></button>
+      <button class="chip" data-kind="links" aria-pressed="false">links <b></b></button>
       <input class="search" id="filter" placeholder="filter  /" autocomplete="off" spellcheck="false">
     </div>
     <div class="composer" id="composer-row"><input id="composer" placeholder="search, or paste a URL ↵" autocomplete="off" spellcheck="false"><button id="go">run</button></div>
@@ -206,6 +221,11 @@ const summaryLine = (run) => {
   if (run.kind === 'fetch') return (run.pages?.length ?? 0) + ' page' + ((run.pages?.length ?? 0) === 1 ? '' : 's') + ' · ' + fmtChars(run.contentChars) + ' chars';
   if (run.kind === 'crawl') return (run.pages?.length ?? 0) + ' pages';
   if (run.kind === 'shot') return run.image ? Math.round(run.image.bytes / 1024) + ' KB png' : 'png';
+  if (run.kind === 'links') {
+    const n = run.meta?.items ?? 0;
+    const m = run.meta?.sources ?? 0;
+    return n + ' link' + (n === 1 ? '' : 's') + ' · ' + m + ' source' + (m === 1 ? '' : 's');
+  }
   return '';
 };
 function toast(text) {
@@ -407,6 +427,10 @@ function commandOf(run) {
     if (args.max_pages) parts.push('--max-pages', String(args.max_pages));
   } else if (run.kind === 'shot') {
     parts.push(run.url || '');
+  } else if (run.kind === 'links') {
+    parts.push(...(run.urls || []).map((u) => JSON.stringify(u)));
+    if (args.external === false) parts.push('--no-external');
+    if (args.timeoutMs && args.timeoutMs !== 20000) parts.push('--timeout', String(Math.round(args.timeoutMs / 1000)));
   }
   return parts.join(' ');
 }
@@ -424,6 +448,23 @@ function shotCard(run) {
   return `<div class="card"><h2><span class="grow">capture</span><span class="b">${Math.round((image.bytes || 0) / 1024)} KB</span></h2>
     <div class="body">${window.__DONS_LIVE__ ? `<img src="/api/shot?id=${encodeURIComponent(run.id)}" alt="screenshot of ${esc(run.url)}" style="max-width:100%;border:1px solid var(--line);border-radius:8px">` : ''}
     <div class="note" style="font-family:var(--mono)">${esc(image.path || '')}</div></div></div>`;
+}
+function linksCard(run) {
+  const results = run.links || [];
+  if (!results.length) return '';
+  const rows = results.map((result) => {
+    const title = result.title || result.input;
+    const meta = [result.author, result.subreddit, result.id && '#' + result.id].filter(Boolean).join(' · ');
+    const head = `<div class="lhead"><span class="lsrc">${esc(result.source || 'page')}</span> <b>${esc(title)}</b>${meta ? ` <span class="ldim">${esc(meta)}</span>` : ''}${result.ok ? '' : ` <span class="lerr">${esc(result.error || 'no media')}</span>`}</div>`;
+    const items = (result.items || []).map((item) => {
+      const extra = [item.width && item.height ? item.width + '×' + item.height : '', item.duration ? item.duration + 's' : '', item.note || ''].filter(Boolean).join(' · ');
+      return `<div class="litem"><span class="lk lk-${esc(item.kind || 'link')}">${esc(item.kind || 'link')}</span>${extra ? `<span class="ldim">${esc(extra)}</span>` : ''}<code>${esc(item.url)}</code><button class="copy" data-copy="${esc(item.url)}">copy</button></div>`;
+    }).join('');
+    return `<div class="lres">${head}${items}</div>`;
+  }).join('');
+  return `<div class="card"><h2><span class="grow">direct media links</span><span class="b">${run.meta?.items ?? 0} item${(run.meta?.items ?? 0) === 1 ? '' : 's'}</span></h2>
+    <div class="body"><div class="links">${rows}</div>
+    <div class="note">Hand a link to the senses capability — <code>senses watch "&lt;link&gt;"</code> — nothing was downloaded here.</div></div></div>`;
 }
 function renderDetail() {
   const run = S.state.runs.find((row) => row.id === S.selected);
@@ -455,6 +496,7 @@ function renderDetail() {
     ${run.kind === 'fetch' ? pagesCard(run) : ''}
     ${run.kind === 'crawl' ? pagesCard(run) : ''}
     ${shotCard(run)}
+    ${run.kind === 'links' ? linksCard(run) : ''}
     ${run.error ? `<div class="card"><h2>error</h2><div class="body"><div class="err">${esc(run.error)}</div></div></div>` : ''}
     ${contentCard(run)}`;
   $('#detail').innerHTML = html;
