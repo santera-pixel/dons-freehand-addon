@@ -5,3 +5,6 @@
 .dons-offline p { margin: 0 0 6px; }
 .dons-title { font-weight: 600; color: var(--ink); }
 .dons-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+
+.preview-stage.dons-stage { flex-direction: column; }
+.dons-hint:empty { display: none; }

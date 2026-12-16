@@ -49,7 +49,7 @@
     frame.title = "dons studio";
     frame.setAttribute("sandbox", "allow-scripts allow-forms allow-same-origin allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox");
     frame.referrerPolicy = "no-referrer";
-    const stage = el("div", "preview-stage");
+    const stage = el("div", "preview-stage dons-stage");
     const problem = el("p", "preview-problem");
     const address = el("input", "preview-address");
     address.type = "text";
@@ -73,6 +73,8 @@
       el("p", "", tr("The studio panel is a local service on this machine (port 7878): the run ledger, engine health and the pages dons fetched.",
         "dons studio 是本机的本地服务（端口 7878）：运行台账、引擎状态与抓取到的页面。")),
       el("p", "", tr("Start it here, or run `dons panel --serve` in a terminal.", "点击启动，或在终端运行 `dons panel --serve`。")));
+    const dhint = el("p", "dons-hint", "");
+    offline.append(dhint);
     const actions = el("div", "dons-actions");
     const start = el("button", "btn ink", tr("Start dons studio", "启动 dons studio"));
     start.type = "button";
@@ -107,8 +109,11 @@
       start.disabled = true;
       const label = start.textContent;
       start.textContent = tr("Starting…", "正在启动…");
+      dhint.textContent = "";
       try {
         const r = await fetch("/api/addons/dons/start", { method: "POST", headers: headers(), body: "{}" });
+        if (r.status === 404) { dhint.textContent = tr("Restart FreeHand once to load this button, or run `dons panel --serve`."); throw new Error("no start route"); }
+        if (!r.ok) dhint.textContent = tr("Could not start dons studio (HTTP " + r.status + "). Run `dons panel --serve` in a terminal.");
         if (!r.ok) throw new Error(String(r.status));
         for (let i = 0; i < 12; i += 1) { await new Promise((done) => setTimeout(done, 400)); if (await studioUp()) break; }
         await load();
